@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vista explodida — Consulta de Motores</title>
+<meta name="theme-color" content="#174A2B">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/app-fav-32.png">
+<script>try{var t=localStorage.getItem("motores-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+  :root { --bg:#F5F1E8; --surface:#FFFFFF; --surface-2:#F8F6F0; --border:#E8E0C8; --text:#1A2E1A; --text-strong:#0F3D2E; --muted:#7A8A6A; --gold:#D4A017; --gold-soft:#FFF6DC; --gold-ink:#7A5A00; }
+  :root[data-theme="dark"] { --bg:#0F2015; --surface:#172A1E; --surface-2:#1C3A25; --border:#25432F; --text:#F5F1E8; --text-strong:#F5F1E8; --muted:#A8C4A0; --gold:#E0B02A; --gold-soft:#2A2A12; --gold-ink:#E0B02A; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0F2015; --surface:#172A1E; --surface-2:#1C3A25; --border:#25432F; --text:#F5F1E8; --text-strong:#F5F1E8; --muted:#A8C4A0; --gold:#E0B02A; --gold-soft:#2A2A12; --gold-ink:#E0B02A; } }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); -webkit-tap-highlight-color: transparent; }
+  .appbar { position: sticky; top: 0; z-index: 5; background: #174A2B; color: #F5F1E8; padding: calc(env(safe-area-inset-top) + 10px) 12px 10px; box-shadow: 0 2px 12px rgba(0,0,0,.18); }
+  .appbar-in { max-width: 900px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+  .appbar button, .tools button { height: 40px; min-width: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: rgba(245,241,232,.14); color: #F5F1E8; font: 600 .95rem system-ui, sans-serif; cursor: pointer; }
+  .appbar .t { flex: 1; min-width: 0; font-weight: 700; line-height: 1.2; }
+  .appbar .t small { display: block; font-size: .72rem; color: #E0B02A; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .tools { display: flex; gap: 8px; justify-content: center; padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: calc(env(safe-area-inset-top) + 60px); z-index: 4; }
+  .tools button { background: #174A2B; }
+  .viewer { overflow: auto; background: #fff; -webkit-overflow-scrolling: touch; }
+  .stage { position: relative; }
+  .viewer img { position: absolute; left: 0; top: 0; height: auto; transform-origin: top left; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 14px 16px calc(env(safe-area-inset-bottom) + 30px); }
+  .note { background: var(--gold-soft); color: var(--gold-ink); border: 1px solid rgba(212,160,23,.45); border-radius: 14px; padding: 10px 14px; font-size: .85rem; line-height: 1.5; }
+  .src { color: var(--muted); font-size: .78rem; margin-top: 10px; line-height: 1.5; }
+  details { margin-top: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  summary { padding: 14px 16px; font-weight: 700; color: var(--text-strong); cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  td { padding: 7px 16px; border-top: 1px solid var(--border); vertical-align: top; }
+  td:first-child { color: var(--muted); font-style: italic; width: 48%; }
+  .other { display: block; margin-top: 14px; text-align: center; color: var(--text-strong); font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="appbar-in">
+    <button id="back" type="button" aria-label="Voltar">←</button>
+    <div class="t"><span id="titulo">Vista explodida</span><small id="sub">WEG W22</small></div>
+  </div>
+</header>
+<div class="tools">
+  <button id="zoomOut" type="button" aria-label="Diminuir">−</button>
+  <button id="zoomIn" type="button" aria-label="Aumentar">+</button>
+  <button id="rotate" type="button">⟳ Girar</button>
+</div>
+<div class="viewer" id="viewer"><div class="stage" id="stage"><img id="img" alt="Vista explodida"></div></div>
+<main class="wrap">
+  <div class="note">Desenho de referência da linha <b>WEG W22</b> para a faixa de carcaça do motor. Confira o fabricante e o código na placa antes de pedir peças.</div>
+  <details id="glossario"><summary>Nomes das peças em português</summary><table id="gloss"></table></details>
+  <a class="other" id="other" href="#"></a>
+  <div class="src" id="fonte"></div>
+</main>
+<script>
+const FOLHAS = {
+  a: { titulo: "Carcaças 63 a 132", img: "vistas/folha-a.jpg", fonte: "WEG — Catálogo técnico W22 (cód. 50024297), p. 68", rot: 90 },
+  b: { titulo: "Carcaças 160 a 200", img: "vistas/folha-b.jpg", fonte: "WEG — Catálogo técnico W22 (cód. 50024297), p. 69", rot: 90 },
+  c: { titulo: "Carcaças 225 a 355", img: "vistas/folha-c.jpg", fonte: "WEG — Catálogo técnico W22 (cód. 50024297), p. 70", rot: 90 },
+  m: { titulo: "Vista geral W22 (português)", img: "vistas/figura-8-4.jpg", fonte: "WEG — Manual geral de instalação, operação e manutenção (cód. 50033244), p. 230, Figura 8.4", rot: 0 },
+};
+const GLOSS = [
+  ["Tapa de la caja de conexiones", "Tampa da caixa de ligação"],
+  ["Sello de goma de la tapa de la caja de conexiones", "Vedação de borracha da tampa da caixa de ligação"],
+  ["Sello de goma entre carcasa y caja de conexión", "Vedação de borracha entre carcaça e caixa de ligação"],
+  ["Caja de conexiones", "Caixa de ligação"],
+  ["Placa bornera", "Placa de bornes"],
+  ["Conector para accesorios", "Conector para acessórios"],
+  ["Puesta a tierra de la caja de conexión", "Aterramento da caixa de ligação"],
+  ["Tapón de la caja de conexiones para cables", "Bujão da entrada de cabos"],
+  ["Cáncamo de izaje", "Olhal de suspensão"],
+  ["Carcasa", "Carcaça"],
+  ["Estator bobinado", "Estator bobinado"],
+  ["Rotor / Eje / Llaveta", "Rotor / Eixo / Chaveta"],
+  ["Placa de identificación", "Placa de identificação"],
+  ["Terminal de puesta a tierra", "Terminal de aterramento"],
+  ["Tapa delantera", "Tampa dianteira (lado acoplado)"],
+  ["Tapa trasera", "Tampa traseira (lado do ventilador)"],
+  ["Rodamiento delantero / trasero", "Rolamento dianteiro / traseiro"],
+  ["Sello del eje", "Vedação do eixo"],
+  ["Anillo sliger", "Anel V'Ring"],
+  ["Anillo de fijación del rodamiento (exterior)", "Anel de fixação do rolamento (externo)"],
+  ["Arandela ondulada para desplazamiento axial", "Arruela ondulada (pré-carga axial)"],
+  ["Resortes de precarga", "Molas de pré-carga"],
+  ["Engrasador", "Graxeira"],
+  ["Dreno", "Dreno"],
+  ["Ventilador", "Ventilador"],
+  ["Tapa deflectora", "Tampa defletora"],
+  ["Sombrerete", "Chapéu (proteção contra chuva)"],
+  ["Brida FF / C / C-Din", "Flange FF / C / C-DIN"],
+  ["Kit de tapa delantera / trasera – W3Seal", "Kit tampa dianteira / traseira – vedação W3Seal"],
+  ["Kit de caja de conexión auxiliar", "Kit caixa de ligação auxiliar"],
+  ["Kit de caja de conexión de resistencia de calefacción", "Kit caixa de ligação da resistência de aquecimento"],
+];
+
+const params = new URLSearchParams(location.search);
+const key = (params.get("f") || "m").toLowerCase();
+const f = FOLHAS[key] || FOLHAS.m;
+const tag = params.get("tag") || "";
+const carcaca = params.get("carcaca") || "";
+
+document.getElementById("titulo").textContent = f.titulo;
+document.getElementById("sub").textContent = ["WEG W22", tag, carcaca && "carcaça " + carcaca].filter(Boolean).join(" · ");
+document.getElementById("fonte").textContent = "Fonte: " + f.fonte + ". Imagem reproduzida do documento oficial WEG.";
+document.getElementById("gloss").innerHTML = GLOSS.map(([es, pt]) => `<tr><td>${es}</td><td>${pt}</td></tr>`).join("");
+if (key === "m") document.getElementById("glossario").style.display = "none";
+
+const other = document.getElementById("other");
+if (key === "m") { other.style.display = "none"; }
+else {
+  const q = new URLSearchParams({ f: "m" }); if (tag) q.set("tag", tag); if (carcaca) q.set("carcaca", carcaca);
+  other.href = "vista.html?" + q; other.textContent = "Ver vista geral em português (manual WEG) →";
+}
+
+const viewer = document.getElementById("viewer");
+const img = document.getElementById("img");
+const stage = document.getElementById("stage");
+let rot = f.rot, zoom = 1;
+function fit() {
+  const base = viewer.clientWidth * zoom;              // largura na tela
+  const ratio = img.naturalHeight / img.naturalWidth || 1.41;
+  if (rot) {
+    // girada 90°: a altura da imagem vira a largura na tela
+    const w = base / ratio;
+    stage.style.width = base + "px"; stage.style.height = w + "px";
+    img.style.width = w + "px";
+    img.style.transform = "rotate(90deg) translateY(-100%)";
+  } else {
+    stage.style.width = base + "px"; stage.style.height = base * ratio + "px";
+    img.style.width = base + "px";
+    img.style.transform = "none";
+  }
+}
+img.onload = fit;
+img.src = f.img;
+window.addEventListener("resize", fit);
+document.getElementById("zoomIn").onclick = () => { zoom = Math.min(zoom * 1.4, 5); fit(); };
+document.getElementById("zoomOut").onclick = () => { zoom = Math.max(zoom / 1.4, 1); fit(); };
+document.getElementById("rotate").onclick = () => { rot = rot ? 0 : 90; fit(); };
+document.getElementById("back").onclick = () => { if (history.length > 1) history.back(); else location.href = "./"; };
+</script>
+</body>
+</html>

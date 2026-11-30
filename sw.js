@@ -1,6 +1,6 @@
 // Consulta de Motores — funciona offline; online busca sempre a versão mais nova.
-const CACHE = 'motores-rrp-v6';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'favicon.ico',
+const CACHE = 'motores-rrp-v7';
+const SHELL = ['./', 'index.html', 'vista.html', 'manifest.webmanifest', 'favicon.ico',
   'icons/app-192.png', 'icons/app-512.png', 'icons/app-apple-180.png', 'icons/app-fav-32.png'];
 const CACHEABLE_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -26,7 +26,10 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin && !CACHEABLE_HOSTS.includes(url.hostname)) return;
   const isPage = req.mode === 'navigate';
-  const isIndex = isPage || url.pathname.endsWith('/index.html');
+  // páginas são guardadas pelo nome do arquivo, sem a query (?f=a&tag=...)
+  const file = url.pathname.split('/').pop();
+  const pageKey = url.origin === self.location.origin && (isPage || file === 'index.html')
+    ? (file && file.endsWith('.html') ? file : 'index.html') : null;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
@@ -35,10 +38,10 @@ self.addEventListener('fetch', event => {
       const res = await (isPage
         ? Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))])
         : net);
-      if (res.ok || res.type === 'opaque') cache.put(isIndex ? 'index.html' : req, res.clone());
+      if (res.ok || res.type === 'opaque') cache.put(pageKey || req, res.clone());
       return res;
     } catch (e) {
-      const cached = isIndex ? await cache.match('index.html') : await cache.match(req, { ignoreSearch: true });
+      const cached = pageKey ? await cache.match(pageKey) : await cache.match(req, { ignoreSearch: true });
       if (cached) return cached;
       throw e;
     }
