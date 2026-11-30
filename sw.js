@@ -1,7 +1,8 @@
 // Consulta de Motores — funciona offline; online busca sempre a versão mais nova.
-const CACHE = 'motores-rrp-v7';
+const CACHE = 'motores-rrp-v8';
 const SHELL = ['./', 'index.html', 'vista.html', 'manifest.webmanifest', 'favicon.ico',
-  'icons/app-192.png', 'icons/app-512.png', 'icons/app-apple-180.png', 'icons/app-fav-32.png'];
+  'icons/app-192.png', 'icons/app-512.png', 'icons/app-apple-180.png', 'icons/app-fav-32.png',
+  'vistas/folha-a.jpg', 'vistas/folha-b.jpg', 'vistas/folha-c.jpg', 'vistas/figura-8-4.jpg'];
 const CACHEABLE_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', event => {
